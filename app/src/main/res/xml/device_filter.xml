@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Vendor IDs for USB-serial chips used by Arduino-compatible boards.
+  Listing by vendor-id only (no product-id) matches every board/adapter
+  from that vendor, which is what we want here.
+-->
+<resources>
+    <!-- Official Arduino boards (Uno, Mega, Leonardo, etc.) -->
+    <usb-device vendor-id="9025" /> <!-- 0x2341 Arduino SA -->
+    <usb-device vendor-id="9114" /> <!-- 0x2322 legacy Arduino/Sparkfun range start -->
+    <usb-device vendor-id="10755" /> <!-- 0x2A03 Arduino SA (Genuino) -->
+
+    <!-- FTDI (FT232R and similar) -->
+    <usb-device vendor-id="1027" /> <!-- 0x0403 -->
+
+    <!-- WCH CH340 / CH341 (common on clones and many Nano/ESP boards) -->
+    <usb-device vendor-id="6790" /> <!-- 0x1A86 -->
+
+    <!-- Silicon Labs CP210x (common on ESP32/ESP8266 dev boards) -->
+    <usb-device vendor-id="4292" /> <!-- 0x10C4 -->
+
+    <!-- Espressif native USB (ESP32-S2/S3/C3) -->
+    <usb-device vendor-id="12346" /> <!-- 0x303A -->
+
+    <!-- STMicroelectronics (STM32 boards, DFU mode) -->
+    <usb-device vendor-id="1155" /> <!-- 0x0483 -->
+
+    <!-- PJRC Teensy -->
+    <usb-device vendor-id="5824" /> <!-- 0x16C0 -->
+
+    <!-- Prolific PL2303 (older clone adapters) -->
+    <usb-device vendor-id="1659" /> <!-- 0x067B -->
+</resources>
