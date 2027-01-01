@@ -10,11 +10,11 @@ plugins {
 }
 
 android {
-  namespace = "com.proide.app"
+  namespace = "com.synoraide.app"
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.proide.app"
+    applicationId = "com.synoraide.app"
     minSdk = 24
     // Deliberately 28, not the latest: on Android 10+, apps targeting newer
     // API levels are forbidden from executing programs (like the downloaded
