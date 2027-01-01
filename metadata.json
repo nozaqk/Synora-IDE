@@ -1,5 +1,5 @@
 {
-  "name": "Pro IDE",
+  "name": "Synora IDE",
   "description": "A fully offline local Arduino IDE for Android with built-in code editor, local compiler runner, board/library manager, and USB serial monitor.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]

@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_pro_ide_logo_1782659011581"
+        android:drawable="@drawable/img_synora_ide_logo"
         android:gravity="center" />
 </layer-list>

@@ -23,6 +23,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "Pro IDE"
+rootProject.name = "Synora IDE"
 
 include(":app")
