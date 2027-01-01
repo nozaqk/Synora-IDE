@@ -13,6 +13,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.List
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
@@ -326,6 +327,36 @@ fun EditorScreen(
                             expanded = isMenuExpanded,
                             onDismissRequest = { isMenuExpanded = false }
                         ) {
+                            Text(
+                                text = "BOARD",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Select Board") },
+                                onClick = {
+                                    isMenuExpanded = false
+                                    viewModel.changeActiveTab(com.synoraide.app.IdeTab.BOARDS)
+                                },
+                                leadingIcon = { Icon(Icons.Filled.Build, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            )
+                            Divider()
+                            Text(
+                                text = "LIBRARY",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(start = 16.dp, top = 8.dp, end = 16.dp, bottom = 4.dp)
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Manage Libraries") },
+                                onClick = {
+                                    isMenuExpanded = false
+                                    viewModel.changeActiveTab(com.synoraide.app.IdeTab.LIBRARIES)
+                                },
+                                leadingIcon = { Icon(Icons.Filled.List, contentDescription = null, modifier = Modifier.size(18.dp)) }
+                            )
+                            Divider()
                             DropdownMenuItem(
                                 text = { Text("Save File") },
                                 onClick = {

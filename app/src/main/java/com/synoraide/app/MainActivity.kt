@@ -203,8 +203,6 @@ fun MainLayout(viewModel: IdeViewModel) {
                 ) {
                     val tabs = listOf(
                         Triple(IdeTab.EDITOR, Icons.Default.Edit, "Editor"),
-                        Triple(IdeTab.BOARDS, Icons.Default.Build, "Boards"),
-                        Triple(IdeTab.LIBRARIES, Icons.Default.List, "Libraries"),
                         Triple(IdeTab.SERIAL, Icons.Default.Send, "Serial"),
                         Triple(IdeTab.SETTINGS, Icons.Default.Settings, "Settings")
                     )
