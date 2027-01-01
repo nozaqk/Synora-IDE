@@ -36,6 +36,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.synoraide.app.ui.components.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.synoraide.app.ui.viewmodel.ArduinoBoard
 import com.synoraide.app.ui.viewmodel.IdeViewModel
@@ -60,6 +61,7 @@ fun BoardScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCategory by remember { mutableStateOf("All") }
     var selectedStatus by remember { mutableStateOf("All") }
+    var searchVisible by remember { mutableStateOf(false) }
     
     // Confirmation Dialog State
     var boardToUninstall by remember { mutableStateOf<ArduinoBoard?>(null) }
@@ -129,259 +131,138 @@ fun BoardScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(ManagerColors.Background)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
-        Text(
-            text = "BOARD MANAGER",
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium,
-            color = MaterialTheme.colorScheme.onBackground,
-            letterSpacing = 1.sp,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-
-        // Search Bar Container
-        Box(
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            // Compact Search Bar with Scan/Auto-Detect Button
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                var isFocused by remember { mutableStateOf(false) }
-                BasicTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
-                    cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                    singleLine = true,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp)
-                        .border(
-                            width = 1.dp,
-                            color = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                            shape = RoundedCornerShape(8.dp)
-                        )
-                        .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(8.dp)),
-                    decorationBox = { innerTextField ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Search,
-                                contentDescription = "Search",
-                                tint = Color(0xFF938F99),
-                                modifier = Modifier.size(16.dp)
-                            )
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Box(
-                                modifier = Modifier.weight(1f),
-                                contentAlignment = Alignment.CenterStart
-                            ) {
-                                if (searchQuery.isEmpty()) {
-                                    Text(
-                                        text = "Search boards (Uno, Pico, ESP32...)",
-                                        color = Color(0xFF938F99),
-                                        fontSize = 13.sp,
-                                        maxLines = 1
-                                    )
-                                }
-                                innerTextField()
-                            }
-                        }
-                    }
-                )
-
-                Button(
+        ManagerHeader(
+            title = "BOARD MANAGER",
+            searchActive = searchVisible,
+            onToggleSearch = {
+                searchVisible = !searchVisible
+                if (!searchVisible) searchQuery = ""
+            },
+            actions = {
+                IconButton(
                     onClick = { viewModel.autoDetectBoard() },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                    ),
-                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                    modifier = Modifier.height(38.dp).testTag("scan_board_button")
+                    modifier = Modifier.testTag("scan_board_button")
                 ) {
                     Icon(
                         imageVector = Icons.Default.Refresh,
                         contentDescription = "Auto-detect board via USB OTG",
-                        modifier = Modifier.size(14.dp)
+                        tint = ManagerColors.Primary
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("SCAN", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                IconButton(
+                    onClick = { showUrlDialog = true },
+                    modifier = Modifier.testTag("add_board_url_chip")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Add Board URL",
+                        tint = ManagerColors.Primary
+                    )
                 }
             }
+        )
+
+        AnimatedVisibility(visible = searchVisible) {
+            ManagerSearchField(
+                query = searchQuery,
+                onQueryChange = { searchQuery = it },
+                placeholder = "Search boards (Uno, Pico, ESP32...)",
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
         }
 
-        // Horizontal Category Filter Row
-        Text(
-            text = "CATEGORIES",
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary,
-            letterSpacing = 0.5.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 4.dp)
-        )
+        ManagerSectionLabel(text = "Categories")
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .horizontalScroll(rememberScrollState())
-                .padding(bottom = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .padding(top = 8.dp, bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             categories.forEach { category ->
-                val isSelected = selectedCategory == category
-                FilterChip(
-                    selected = isSelected,
-                    onClick = { selectedCategory = category },
-                    label = { Text(category, fontSize = 11.sp) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = getCategoryColor(category).copy(alpha = 0.15f),
-                        selectedLabelColor = if (category == "All") MaterialTheme.colorScheme.primary else getCategoryColor(category),
-                        selectedLeadingIconColor = getCategoryColor(category)
-                    ),
-                    modifier = Modifier.height(28.dp)
+                ManagerChip(
+                    label = category,
+                    selected = selectedCategory == category,
+                    accent = if (category == "All") ManagerColors.Primary else getCategoryColor(category),
+                    onClick = { selectedCategory = category }
                 )
             }
-
-            FilterChip(
-                selected = false,
-                onClick = { showUrlDialog = true },
-                label = { Text("+ URL", fontSize = 11.sp, fontWeight = FontWeight.Bold) },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Default.Add,
-                        contentDescription = "Add Board URL",
-                        modifier = Modifier.size(14.dp)
-                    )
-                },
-                colors = FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
-                    labelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                ),
-                modifier = Modifier.height(28.dp).testTag("add_board_url_chip")
-            )
         }
 
-        // Horizontal Status Filter Row
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(bottom = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                .horizontalScroll(rememberScrollState())
+                .padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "STATUS:",
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(end = 4.dp)
-            )
+            ManagerSectionLabel(text = "Status:", modifier = Modifier.padding(end = 4.dp))
             statuses.forEach { status ->
-                val isSelected = selectedStatus == status
-                ElevatedFilterChip(
-                    selected = isSelected,
+                ManagerChip(
+                    label = status,
+                    selected = selectedStatus == status,
+                    accent = ManagerColors.TextPrimary,
                     onClick = { selectedStatus = status },
-                    label = { Text(status, fontSize = 11.sp) },
-                    modifier = Modifier.height(28.dp).testTag("filter_${status.lowercase().replace(" ", "_")}")
+                    modifier = Modifier.testTag("filter_${status.lowercase().replace(" ", "_")}")
                 )
             }
         }
 
         if (isProcessing) {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f)),
+            Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 12.dp)
+                    .background(ManagerColors.Card, RoundedCornerShape(12.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = MaterialTheme.colorScheme.primary)
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Text("Auto-detecting board signature...", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
-                }
+                CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 1.5.dp, color = ManagerColors.Primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Text("Auto-detecting board signature...", color = ManagerColors.TextSecondary, fontSize = 12.sp)
             }
         }
 
-        // Sticky Headers & Dynamic Board Lists Grouped by Category
+        // Category sections with count badges and board cards
         LazyColumn(
             state = listState,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
             modifier = Modifier.weight(1f)
         ) {
             if (filteredBoards.isEmpty()) {
                 item {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 40.dp),
-                        contentAlignment = Alignment.Center
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                imageVector = Icons.Default.Build,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.2f),
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("No matching boards found.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp)
-                        }
+                        Icon(
+                            imageVector = Icons.Default.Build,
+                            contentDescription = null,
+                            tint = ManagerColors.TextSecondary.copy(alpha = 0.4f),
+                            modifier = Modifier.size(48.dp)
+                        )
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Text("No matching boards found.", color = ManagerColors.TextSecondary, fontSize = 13.sp)
                     }
                 }
             } else {
-                // Group by Category and display headers
                 categories.filter { it != "All" }.forEach { categoryName ->
                     val boardsInGroup = boardsByCategory[categoryName]
                     if (!boardsInGroup.isNullOrEmpty()) {
-                        item {
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 4.dp),
-                                color = MaterialTheme.colorScheme.background
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(vertical = 4.dp)
-                                ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(width = 4.dp, height = 14.dp)
-                                            .clip(RoundedCornerShape(2.dp))
-                                            .background(getCategoryColor(categoryName))
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = categoryName.uppercase(),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = getCategoryColor(categoryName),
-                                        letterSpacing = 0.5.sp
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Badge(
-                                        containerColor = getCategoryColor(categoryName).copy(alpha = 0.1f),
-                                        contentColor = getCategoryColor(categoryName),
-                                        modifier = Modifier.padding(bottom = 2.dp)
-                                    ) {
-                                        Text("${boardsInGroup.size}")
-                                    }
-                                }
-                            }
+                        item(key = "header_$categoryName") {
+                            ManagerSectionHeader(
+                                label = categoryName,
+                                count = boardsInGroup.size,
+                                accent = getCategoryColor(categoryName)
+                            )
                         }
 
                         items(boardsInGroup, key = { it.fqbn }) { board ->
@@ -595,340 +476,192 @@ fun BoardCardItem(
     val isInstalling = installingBoardFqbn == board.fqbn
     val isUpdating = updatingBoardFqbn == board.fqbn
     val isAnyActionBusy = installingBoardFqbn != null || updatingBoardFqbn != null
+    val hasUpdate = board.isInstalled && board.version < board.latestVersion
+    val tagSuffix = board.fqbn.replace(":", "_")
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(
-                width = if (isActive) 1.5.dp else 1.dp,
-                color = if (isActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                shape = RoundedCornerShape(10.dp)
-            )
-            .testTag("board_card_${board.fqbn.replace(":", "_")}"),
-        shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.1f) else MaterialTheme.colorScheme.surface
-        )
+    ManagerCard(
+        accent = categoryColor,
+        highlighted = isActive,
+        modifier = Modifier.testTag("board_card_$tagSuffix")
     ) {
-        Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-            // Left color-coded strip representing Category
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(5.dp)
-                    .background(categoryColor)
+        // Header: icon, name, status pill
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ManagerIconTile(icon = Icons.Default.Build, tint = categoryColor)
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = board.name,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                color = ManagerColors.TextPrimary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
             )
+            Spacer(modifier = Modifier.width(8.dp))
+            if (isActive) {
+                ManagerStatusPill(
+                    text = "ACTIVE",
+                    fg = ManagerColors.OnPrimary,
+                    bg = ManagerColors.Primary,
+                    icon = Icons.Default.Check,
+                    modifier = Modifier.testTag("active_badge_$tagSuffix")
+                )
+            } else if (board.isInstalled) {
+                ManagerStatusPill(text = "INSTALLED", fg = ManagerColors.Green)
+            } else {
+                ManagerStatusPill(text = "NOT INSTALLED", fg = ManagerColors.TextSecondary)
+            }
+        }
 
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = "FQBN: ${board.fqbn}",
+            color = ManagerColors.TextSecondary,
+            fontSize = 12.sp,
+            fontFamily = FontFamily.Monospace,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = board.description,
+            color = ManagerColors.TextSecondary,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        if (isInstalling || isUpdating) {
+            val label = if (isInstalling) "Installing..." else "Updating..."
             Column(
                 modifier = Modifier
-                    .weight(1f)
-                    .padding(12.dp)
+                    .fillMaxWidth()
+                    .padding(top = 10.dp)
+                    .animateContentSize()
             ) {
-                // Header Row (Name + Brand Chip + Active/Status Indicator)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        // Category Icon with Color Tint
-                        Box(
-                            modifier = Modifier
-                                .size(24.dp)
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(categoryColor.copy(alpha = 0.1f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (board.category == "Arduino") Icons.Default.Build else Icons.Default.Settings,
-                                contentDescription = null,
-                                tint = categoryColor,
-                                modifier = Modifier.size(14.dp)
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(12.dp),
+                            strokeWidth = 1.5.dp,
+                            color = ManagerColors.Primary
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
                         Text(
-                            text = board.name,
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onBackground,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            text = if (installingStatusText.isNotBlank()) installingStatusText else label,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = ManagerColors.Primary
                         )
                     }
-
-                    // Status Badge
-                    if (isActive) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
-                            shape = RoundedCornerShape(4.dp),
-                            modifier = Modifier.testTag("active_badge_${board.fqbn.replace(":", "_")}")
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Check,
-                                    contentDescription = "Active",
-                                    tint = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier.size(10.dp)
-                                )
-                                Spacer(modifier = Modifier.width(3.dp))
-                                Text(
-                                    "ACTIVE",
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimary
-                                )
-                            }
-                        }
-                    } else if (board.isInstalled) {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = Color(0xFF2E7D32).copy(alpha = 0.1f)),
-                            shape = RoundedCornerShape(4.dp)
-                        ) {
-                            Text(
-                                text = "INSTALLED",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF2E7D32),
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    } else {
-                        Card(
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)),
-                            shape = RoundedCornerShape(4.dp)
-                        ) {
-                            Text(
-                                "NOT INSTALLED",
-                                fontSize = 9.sp,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                            )
-                        }
-                    }
+                    Text(
+                        text = "${(installingProgress * 100).toInt()}%",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ManagerColors.Primary
+                    )
                 }
-
                 Spacer(modifier = Modifier.height(4.dp))
-
-                // FQBN
-                Text(
-                    text = "FQBN: ${board.fqbn}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    fontSize = 11.sp,
-                    fontFamily = FontFamily.Monospace,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                LinearProgressIndicator(
+                    progress = { installingProgress },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(2.dp)),
+                    color = ManagerColors.Primary,
+                    trackColor = ManagerColors.CardBorder
                 )
-
-                // Description
-                Text(
-                    text = board.description,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.2.sp,
-                    lineHeight = 15.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(vertical = 4.dp)
+            }
+        } else {
+            // Update notice (only when a newer package version exists)
+            if (hasUpdate) {
+                Spacer(modifier = Modifier.height(8.dp))
+                ManagerStatusPill(
+                    text = "Update available (v${board.latestVersion})",
+                    fg = ManagerColors.Orange
                 )
+            }
 
-                // Interactive Progress State (Downloading/Installing/Updating)
-                if (isInstalling || isUpdating) {
-                    val label = if (isInstalling) "Installing..." else "Updating..."
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 6.dp)
-                            .animateContentSize()
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(12.dp),
-                                    strokeWidth = 1.5.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = installingStatusText,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                            Text(
-                                text = "${(installingProgress * 100).toInt()}%",
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        LinearProgressIndicator(
-                            progress = { installingProgress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp)),
-                            color = MaterialTheme.colorScheme.primary,
-                            trackColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f)
+            // Footer: version on the left, capsule actions on the right
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                if (board.isInstalled) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Info,
+                            contentDescription = null,
+                            tint = ManagerColors.TextSecondary,
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = "v${board.version}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = ManagerColors.TextSecondary
                         )
                     }
                 } else {
-                    // Actions Bar (Version info + Buttons)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        // Left: Version Number
-                        if (board.isInstalled) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    imageVector = Icons.Default.Info,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                                    modifier = Modifier.size(12.dp)
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text(
-                                    text = "v${board.version}",
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (board.version < board.latestVersion) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Card(
-                                        colors = CardDefaults.cardColors(containerColor = Color(0xFFFF9800).copy(alpha = 0.12f)),
-                                        shape = RoundedCornerShape(4.dp)
-                                    ) {
-                                        Text(
-                                            "Update available (v${board.latestVersion})",
-                                            fontSize = 9.sp,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFE65100),
-                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            Text(
-                                text = "Latest: v${board.latestVersion}",
-                                fontSize = 11.sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+                    Text(
+                        text = "Latest: v${board.latestVersion}",
+                        fontSize = 12.sp,
+                        color = ManagerColors.TextSecondary
+                    )
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!board.isInstalled) {
+                        ManagerActionButton(
+                            text = "INSTALL",
+                            icon = Icons.Default.Add,
+                            style = ManagerButtonStyle.Filled,
+                            enabled = !isAnyActionBusy,
+                            onClick = onInstall,
+                            modifier = Modifier.testTag("install_$tagSuffix")
+                        )
+                    } else {
+                        if (hasUpdate) {
+                            ManagerActionButton(
+                                text = "UPDATE",
+                                icon = Icons.Default.Refresh,
+                                style = ManagerButtonStyle.Warning,
+                                enabled = !isAnyActionBusy,
+                                onClick = onUpdate,
+                                modifier = Modifier.testTag("update_$tagSuffix")
                             )
                         }
-
-                        // Right: Responsive Action Buttons
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            if (!board.isInstalled) {
-                                Button(
-                                    onClick = onInstall,
-                                    enabled = !isAnyActionBusy,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = categoryColor,
-                                        contentColor = Color.White
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(28.dp).testTag("install_${board.fqbn.replace(":", "_")}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Add,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(11.dp),
-                                        tint = Color.White
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("INSTALL", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-                            } else {
-                                // Update Button (shows up when a newer version is available)
-                                if (board.version < board.latestVersion) {
-                                    Button(
-                                        onClick = onUpdate,
-                                        enabled = !isAnyActionBusy,
-                                        colors = ButtonDefaults.buttonColors(
-                                            containerColor = Color(0xFFFF9800),
-                                            contentColor = Color.White
-                                        ),
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                        modifier = Modifier.height(28.dp).testTag("update_${board.fqbn.replace(":", "_")}")
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Refresh,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(11.dp),
-                                            tint = Color.White
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                        Text("UPDATE", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-
-                                // Uninstall Button
-                                OutlinedButton(
-                                    onClick = onUninstall,
-                                    enabled = !isAnyActionBusy,
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        contentColor = MaterialTheme.colorScheme.error
-                                    ),
-                                    border = ButtonDefaults.outlinedButtonBorder().copy(
-                                        brush = SolidColor(MaterialTheme.colorScheme.error.copy(alpha = 0.4f))
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(28.dp).testTag("uninstall_${board.fqbn.replace(":", "_")}")
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.Delete,
-                                        contentDescription = "Uninstall Board",
-                                        modifier = Modifier.size(12.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text("UNINSTALL", fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
-                                }
-
-                                // Open / Select Button
-                                Button(
-                                    onClick = onOpen,
-                                    enabled = !isActive && !isAnyActionBusy,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (isActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.primary,
-                                        contentColor = MaterialTheme.colorScheme.onPrimary
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                    modifier = Modifier.height(28.dp).testTag("open_${board.fqbn.replace(":", "_")}")
-                                ) {
-                                    Icon(
-                                        imageVector = if (isActive) Icons.Default.Check else Icons.Default.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(11.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = if (isActive) "ACTIVE" else "OPEN",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                }
-                            }
-                        }
+                        ManagerActionButton(
+                            text = "UNINSTALL",
+                            icon = Icons.Default.Delete,
+                            style = ManagerButtonStyle.Danger,
+                            enabled = !isAnyActionBusy,
+                            onClick = onUninstall,
+                            modifier = Modifier.testTag("uninstall_$tagSuffix")
+                        )
+                        ManagerActionButton(
+                            text = if (isActive) "ACTIVE" else "OPEN",
+                            icon = if (isActive) Icons.Default.Check else Icons.Default.PlayArrow,
+                            style = ManagerButtonStyle.Filled,
+                            enabled = !isActive && !isAnyActionBusy,
+                            onClick = onOpen,
+                            modifier = Modifier.testTag("open_$tagSuffix")
+                        )
                     }
                 }
             }

@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.synoraide.app.data.database.LibraryEntity
+import com.synoraide.app.ui.components.*
 import com.synoraide.app.ui.viewmodel.IdeViewModel
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
@@ -76,6 +77,7 @@ fun LibraryScreen(
 
     var selectedLibraryForDetails by remember { mutableStateOf<LibraryEntity?>(null) }
     var libraryToUninstallConfirm by remember { mutableStateOf<LibraryEntity?>(null) }
+    var searchVisible by remember { mutableStateOf(false) }
 
     val listState = rememberLazyListState()
     val coroutineScope = rememberCoroutineScope()
@@ -90,12 +92,13 @@ fun LibraryScreen(
     // Main Scaffold with Floating Action Button to Import Libraries
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        containerColor = ManagerColors.Background,
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { zipPickerLauncher.launch("application/zip") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                containerColor = ManagerColors.Primary,
+                contentColor = ManagerColors.OnPrimary,
                 modifier = Modifier.padding(bottom = 8.dp)
             ) {
                 Icon(Icons.Default.Add, contentDescription = "Import ZIP")
@@ -106,131 +109,52 @@ fun LibraryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .background(MaterialTheme.colorScheme.background)
+                .background(ManagerColors.Background)
+                .padding(horizontal = 16.dp, vertical = 12.dp)
         ) {
-            // Header (title matches Board Manager layout)
-            Text(
-                text = "LIBRARY MANAGER",
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-                color = MaterialTheme.colorScheme.onBackground,
-                letterSpacing = 1.sp,
-                modifier = Modifier
-                    .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp)
-            )
-
-            // Search Bar & Autocomplete suggestions
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
-            ) {
-                Column {
-                    // Compact Search Bar with Scan/Refresh Button (exact same design as Board Manager)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            ManagerHeader(
+                title = "LIBRARY MANAGER",
+                searchActive = searchVisible,
+                onToggleSearch = {
+                    searchVisible = !searchVisible
+                    if (!searchVisible) viewModel.setLibrarySearchQuery("")
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            keyboardController?.hide()
+                            viewModel.refreshLibrariesIndex()
+                        },
+                        modifier = Modifier.testTag("scan_library_button")
                     ) {
-                        var isFocused by remember { mutableStateOf(false) }
-                        BasicTextField(
-                            value = searchQuery,
-                            onValueChange = { viewModel.setLibrarySearchQuery(it) },
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onBackground),
-                            cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { keyboardController?.hide() }),
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp)
-                                .onFocusChanged { isFocused = it.isFocused }
-                                .border(
-                                    width = 1.dp,
-                                    color = if (isFocused) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .background(MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(8.dp)),
-                            decorationBox = { innerTextField ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Search,
-                                        contentDescription = "Search",
-                                        tint = Color(0xFF938F99),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Box(
-                                        modifier = Modifier.weight(1f),
-                                        contentAlignment = Alignment.CenterStart
-                                    ) {
-                                        if (searchQuery.isEmpty()) {
-                                            Text(
-                                                text = "Search libraries (e.g. DHT, Servo, WiFi)",
-                                                color = Color(0xFF938F99),
-                                                fontSize = 13.sp,
-                                                maxLines = 1
-                                            )
-                                        }
-                                        innerTextField()
-                                    }
-                                    if (searchQuery.isNotEmpty()) {
-                                        IconButton(
-                                            onClick = { viewModel.setLibrarySearchQuery("") },
-                                            modifier = Modifier.size(24.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.Close,
-                                                contentDescription = "Clear search",
-                                                tint = Color(0xFF938F99),
-                                                modifier = Modifier.size(14.dp)
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        )
-
-                        Button(
-                            onClick = {
-                                keyboardController?.hide()
-                                viewModel.refreshLibrariesIndex()
-                            },
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
-                            modifier = Modifier
-                                .height(38.dp)
-                                .testTag("scan_library_button")
-                        ) {
-                            if (isRefreshing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(14.dp),
-                                    strokeWidth = 2.dp,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            } else {
-                                Icon(
-                                    imageVector = Icons.Default.Refresh,
-                                    contentDescription = "Scan and refresh libraries",
-                                    modifier = Modifier.size(14.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("SCAN", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        if (isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp,
+                                color = ManagerColors.Primary
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = "Scan and refresh libraries",
+                                tint = ManagerColors.Primary
+                            )
                         }
                     }
+                }
+            )
 
-                    // Autocomplete Suggestions popup
+            // Search field with autocomplete suggestions
+            AnimatedVisibility(visible = searchVisible) {
+                Column {
+                    ManagerSearchField(
+                        query = searchQuery,
+                        onQueryChange = { viewModel.setLibrarySearchQuery(it) },
+                        placeholder = "Search libraries (e.g. DHT, Servo, WiFi)",
+                        onSearch = { keyboardController?.hide() },
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+
                     AnimatedVisibility(
                         visible = suggestions.isNotEmpty(),
                         enter = expandVertically() + fadeIn(),
@@ -239,10 +163,10 @@ fun LibraryScreen(
                         Surface(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(top = 4.dp),
-                            shape = RoundedCornerShape(8.dp),
-                            tonalElevation = 4.dp,
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
+                                .padding(bottom = 8.dp),
+                            shape = RoundedCornerShape(12.dp),
+                            color = ManagerColors.Card,
+                            border = androidx.compose.foundation.BorderStroke(1.dp, ManagerColors.CardBorder)
                         ) {
                             Column {
                                 suggestions.forEach { suggestion ->
@@ -259,14 +183,14 @@ fun LibraryScreen(
                                         Icon(
                                             imageVector = Icons.Default.Search,
                                             contentDescription = null,
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            tint = ManagerColors.TextSecondary,
                                             modifier = Modifier.size(14.dp)
                                         )
                                         Spacer(modifier = Modifier.width(10.dp))
                                         Text(
                                             text = suggestion,
                                             fontSize = 13.sp,
-                                            color = MaterialTheme.colorScheme.onSurface
+                                            color = ManagerColors.TextPrimary
                                         )
                                     }
                                 }
@@ -276,56 +200,52 @@ fun LibraryScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Filters selector
+            // Status filter row
             val filters = listOf(
-                "All", "Installed", "Not Installed", "Missing", "Updates Available", 
+                "All", "Installed", "Not Installed", "Missing", "Updates Available",
                 "Favorites", "Recently Installed", "Board Package Library", "User Library", "Built-in Library"
             )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+            ManagerSectionLabel(text = "Status", modifier = Modifier.padding(top = 8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 8.dp, bottom = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(filters) { filter ->
-                    FilterChip(
+                filters.forEach { filter ->
+                    ManagerChip(
+                        label = filter,
                         selected = activeFilter == filter,
-                        onClick = { viewModel.setLibraryFilter(filter) },
-                        label = { Text(filter) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        accent = ManagerColors.TextPrimary,
+                        onClick = { viewModel.setLibraryFilter(filter) }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Categories row
+            // Category row
             val categories = listOf("All", "Sensors", "Displays", "Communication", "IoT", "Networking", "LEDs", "Motors & Robotics", "Storage", "Audio", "Utility", "Others")
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
+            ManagerSectionLabel(text = "Categories")
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(top = 8.dp, bottom = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                items(categories) { category ->
-                    val isSelected = activeCategory == category
-                    AssistChip(
-                        onClick = { viewModel.setLibraryCategory(category) },
-                        label = { Text(category, fontSize = 12.sp) },
-                        colors = AssistChipDefaults.assistChipColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
-                            labelColor = if (isSelected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface
-                        )
+                categories.forEach { category ->
+                    ManagerChip(
+                        label = category,
+                        selected = activeCategory == category,
+                        accent = if (category == "All") ManagerColors.Primary else libraryAccent(category),
+                        onClick = { viewModel.setLibraryCategory(category) }
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Library Cards list
+            // Library cards list
             if (libraries.isEmpty()) {
                 Box(
                     modifier = Modifier
@@ -340,16 +260,16 @@ fun LibraryScreen(
                         Icon(
                             imageVector = Icons.Default.Info,
                             contentDescription = "Empty list",
-                            tint = MaterialTheme.colorScheme.outline,
+                            tint = ManagerColors.TextSecondary.copy(alpha = 0.4f),
                             modifier = Modifier.size(54.dp)
                         )
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
-                            text = if (searchQuery.isBlank() && activeFilter == "All" && activeCategory == "All") 
-                                "Syncing libraries Index offline..." 
-                            else 
+                            text = if (searchQuery.isBlank() && activeFilter == "All" && activeCategory == "All")
+                                "Syncing libraries Index offline..."
+                            else
                                 "No libraries matched your search criteria.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = ManagerColors.TextSecondary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 16.dp)
@@ -359,7 +279,7 @@ fun LibraryScreen(
             } else {
                 LazyColumn(
                     state = listState,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 80.dp),
+                    contentPadding = PaddingValues(bottom = 80.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
@@ -611,238 +531,162 @@ fun LibraryCard(
     onUpdateClick: () -> Unit,
     onDetailsClick: () -> Unit
 ) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = CardDefaults.outlinedCardBorder().copy(
-            brush = androidx.compose.ui.graphics.SolidColor(
-                if (library.isInstalled) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) 
-                else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
-            )
-        ),
-        modifier = Modifier.fillMaxWidth()
+    val accent = if (library.isInstalled) ManagerColors.Green else libraryAccent(library.category)
+    val sourceType = getLibrarySourceType(library)
+    val sourceColor = when (sourceType) {
+        "Built-in" -> Color(0xFF5B8DEF)
+        "Board Package" -> ManagerColors.Orange
+        else -> ManagerColors.TextSecondary
+    }
+    val hasUpdate = library.isInstalled && library.installedVersion != library.version
+
+    ManagerCard(
+        accent = accent,
+        highlighted = library.isInstalled
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp)
-        ) {
-            // Header Row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                // Category Icon
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f), RoundedCornerShape(8.dp)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = getCategoryIcon(library.category),
-                        contentDescription = library.category,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                // Name & Author
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = library.name,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = "by ${library.author}",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                // Favorite button (ensure 48dp touch target)
-                IconButton(
-                    onClick = onFavoriteToggle,
-                    modifier = Modifier.size(48.dp)
-                ) {
-                    Icon(
-                        imageVector = if (library.isFavorite) Icons.Default.Star else Icons.Default.FavoriteBorder,
-                        contentDescription = "Favorite",
-                        tint = if (library.isFavorite) Color(0xFFFFB300) else MaterialTheme.colorScheme.outline
-                    )
-                }
+        // Header: icon, name/author, favourite
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            ManagerIconTile(icon = getCategoryIcon(library.category), tint = accent)
+            Spacer(modifier = Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = library.name,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 16.sp,
+                    color = ManagerColors.TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = "by ${library.author}",
+                    fontSize = 12.sp,
+                    color = ManagerColors.TextSecondary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Short Description
-            Text(
-                text = library.description,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 12.sp,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(10.dp))
-
-            // Metadata / Details line
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+            IconButton(
+                onClick = onFavoriteToggle,
+                modifier = Modifier.size(40.dp)
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    // Category Tag
-                    Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(
-                            text = library.category,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-
-                    // Source Type Tag
-                    val sourceType = getLibrarySourceType(library)
-                    val sourceColor = when (sourceType) {
-                        "Built-in" -> Color(0xFF1565C0) // Dark Blue
-                        "Board Package" -> Color(0xFFEF6C00) // Dark Orange
-                        else -> Color(0xFF455A64) // Slate Grey
-                    }
-                    val sourceBgColor = sourceColor.copy(alpha = 0.12f)
-                    Surface(
-                        color = sourceBgColor,
-                        shape = RoundedCornerShape(4.dp),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, sourceColor.copy(alpha = 0.3f))
-                    ) {
-                        Text(
-                            text = sourceType.uppercase(),
-                            fontSize = 9.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = sourceColor,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.5.dp)
-                        )
-                    }
-                }
-
-                // Download counts (mock/real stats)
-                if (library.downloadCount > 0) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Share,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
-                        Text(
-                            text = formatDownloads(library.downloadCount),
-                            fontSize = 10.sp,
-                            color = MaterialTheme.colorScheme.outline,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-                }
-
-                // Status tag
-                if (library.isInstalled) {
-                    Surface(
-                        color = Color(0xFF2E7D32).copy(alpha = 0.15f),
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(
-                            text = "INSTALLED v${library.installedVersion}",
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF81C784),
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                        )
-                    }
-                } else {
-                    Text(
-                        text = "v${library.version}",
-                        fontSize = 11.sp,
-                        color = MaterialTheme.colorScheme.outline,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Action row
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.End,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TextButton(
-                    onClick = onDetailsClick,
-                    contentPadding = PaddingValues(horizontal = 12.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Info, contentDescription = null, modifier = Modifier.size(14.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Details", fontSize = 12.sp)
-                    }
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                if (library.isInstalled) {
-                    // If update is available
-                    if (library.installedVersion != library.version) {
-                        Button(
-                            onClick = onUpdateClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary),
-                            contentPadding = PaddingValues(horizontal = 14.dp),
-                            modifier = Modifier.height(32.dp)
-                        ) {
-                            Text("UPDATE", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(modifier = Modifier.width(8.dp))
-                    }
-
-                    OutlinedButton(
-                        onClick = onUninstallClick,
-                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.3f)),
-                        contentPadding = PaddingValues(horizontal = 12.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(13.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Uninstall", fontSize = 11.sp)
-                        }
-                    }
-                } else {
-                    Button(
-                        onClick = onInstallClick,
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                        contentPadding = PaddingValues(horizontal = 16.dp),
-                        modifier = Modifier.height(32.dp)
-                    ) {
-                        Text("INSTALL", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
+                Icon(
+                    imageVector = if (library.isFavorite) Icons.Default.Star else Icons.Default.FavoriteBorder,
+                    contentDescription = "Favorite",
+                    tint = if (library.isFavorite) Color(0xFFFFB300) else ManagerColors.TextSecondary
+                )
             }
         }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        // Tags row: category, source, downloads, install/version state
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            ManagerStatusPill(text = library.category, fg = accent)
+            ManagerStatusPill(text = sourceType.uppercase(), fg = sourceColor)
+            Spacer(modifier = Modifier.weight(1f))
+            if (library.isInstalled) {
+                ManagerStatusPill(text = "INSTALLED v${library.installedVersion}", fg = ManagerColors.Green)
+            } else {
+                Text(
+                    text = "v${library.version}",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ManagerColors.TextSecondary
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = library.description,
+            color = ManagerColors.TextSecondary,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        if (library.downloadCount > 0) {
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Default.Share,
+                    contentDescription = null,
+                    tint = ManagerColors.TextSecondary,
+                    modifier = Modifier.size(11.dp)
+                )
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(
+                    text = "${formatDownloads(library.downloadCount)} downloads",
+                    fontSize = 11.sp,
+                    color = ManagerColors.TextSecondary,
+                    fontWeight = FontWeight.Medium
+                )
+            }
+        }
+
+        // Footer actions
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.End
+        ) {
+            ManagerActionButton(
+                text = "DETAILS",
+                icon = Icons.Default.Info,
+                style = ManagerButtonStyle.Ghost,
+                onClick = onDetailsClick
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            if (library.isInstalled) {
+                if (hasUpdate) {
+                    ManagerActionButton(
+                        text = "UPDATE",
+                        icon = Icons.Default.Refresh,
+                        style = ManagerButtonStyle.Warning,
+                        onClick = onUpdateClick
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                }
+                ManagerActionButton(
+                    text = "UNINSTALL",
+                    icon = Icons.Default.Delete,
+                    style = ManagerButtonStyle.Danger,
+                    onClick = onUninstallClick
+                )
+            } else {
+                ManagerActionButton(
+                    text = "INSTALL",
+                    icon = Icons.Default.Add,
+                    style = ManagerButtonStyle.Filled,
+                    onClick = onInstallClick
+                )
+            }
+        }
+    }
+}
+
+// Accent colour per library category, used for chips and card strips
+private fun libraryAccent(category: String): Color {
+    return when (category) {
+        "Sensors" -> ManagerColors.Cyan
+        "Displays" -> ManagerColors.Primary
+        "Communication" -> ManagerColors.Green
+        "IoT" -> ManagerColors.Orange
+        "Networking" -> Color(0xFF2EC4B6)
+        "LEDs" -> Color(0xFFFFD60A)
+        "Motors & Robotics" -> ManagerColors.Danger
+        "Storage" -> Color(0xFF5B8DEF)
+        "Audio" -> Color(0xFFF472B6)
+        "Utility" -> ManagerColors.TextSecondary
+        else -> Color(0xFF7C8A99)
     }
 }
 
