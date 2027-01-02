@@ -151,7 +151,8 @@ fun EditorScreen(
         }
     }
 
-    var isConsoleExpanded by remember { mutableStateOf(true) }
+    // Console starts collapsed every time the app opens; it opens on compile/upload or when tapped.
+    var isConsoleExpanded by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val consoleListState = rememberLazyListState()
 
