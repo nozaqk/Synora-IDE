@@ -318,7 +318,7 @@ class IdeViewModel(
                 lowercaseUrl.contains("sparkfun") -> listOf(
                     ArduinoBoard(
                         name = "SparkFun MicroMod Artemis (via URL)",
-                        fqbn = "sparkfun:apollo3:micromod_artemis_url",
+                        fqbn = "SparkFun:apollo3:micromod_artemis_url",
                         category = "Other Boards",
                         description = "Artemis processor on a modular MicroMod carrier board, loaded via custom URL.",
                         version = "2.2.1",
