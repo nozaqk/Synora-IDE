@@ -54,11 +54,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           VERSION=$(grep -m1 'versionName' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
-          TAG="v${VERSION}-build${GITHUB_RUN_NUMBER}"
-          APK="SynoraIDE-${VERSION}-build${GITHUB_RUN_NUMBER}-debug.apk"
+          TAG="android-v${VERSION}-build${GITHUB_RUN_NUMBER}"
+          APK="SynoraIDE-android-${VERSION}-build${GITHUB_RUN_NUMBER}-debug.apk"
           cp app/build/outputs/apk/debug/app-debug.apk "$APK"
           gh release create "$TAG" "$APK" \
             --target "$GITHUB_SHA" \
-            --title "Synora IDE ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Debug APK built automatically from commit ${GITHUB_SHA}." \
+            --title "Synora IDE Android ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Android debug APK built automatically from commit ${GITHUB_SHA}. Android phones only; an iPhone build is a separate release and is not included here." \
             --latest
