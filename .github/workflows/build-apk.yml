@@ -60,5 +60,5 @@ jobs:
           gh release create "$TAG" "$APK" \
             --target "$GITHUB_SHA" \
             --title "Synora IDE Android ${VERSION} (build ${GITHUB_RUN_NUMBER})" \
-            --notes "Android debug APK built automatically from commit ${GITHUB_SHA}. Android phones only; an iPhone build is a separate release and is not included here." \
+            --notes "Android debug APK built automatically from commit ${GITHUB_SHA}." \
             --latest
