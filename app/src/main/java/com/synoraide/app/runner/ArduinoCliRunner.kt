@@ -186,56 +186,80 @@ class ArduinoCliRunner(private val context: Context) {
         if (result == 0) proxyConfiguredForPort = port
     }
 
+    /** Every board-package index the app's board list depends on. arduino:avr,
+     *  arduino:samd, arduino:mbed_*, renesas, etc. come from Arduino's default
+     *  index; everything else needs its vendor's index registered first, or
+     *  "core install" fails with "platform not found". */
+    private val boardIndexUrls = listOf(
+        "https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json",
+        "https://arduino.esp8266.com/stable/package_esp8266com_index.json",
+        "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json",
+        "https://www.pjrc.com/teensy/package_teensy_index.json",
+        "https://github.com/stm32duino/BoardManagerFiles/raw/main/package_stmicroelectronics_index.json",
+        "https://sandeepmistry.github.io/arduino-nRF5/package_nRF5_boards_index.json",
+        "https://files.seeedstudio.com/arduino/package_seeeduino_boards_index.json",
+        "https://raw.githubusercontent.com/sparkfun/Arduino_Boards/main/IDE_Board_Manager/package_sparkfun_index.json",
+        "https://adafruit.github.io/arduino-board-index/package_adafruit_index.json",
+        "http://digistump.com/package_digistump_index.json"
+    )
+
     private fun ensureBootstrapped(onOutput: (String) -> Unit) {
         val configFile = File(cliDataDir, "arduino-cli.yaml")
         // Check for the real downloaded index, not just the config file —
         // config init always "succeeds" trivially, but a previous run can
-        // still have failed before actually downloading anything (as
-        // happened here due to the missing TMPDIR). Checking the index file
-        // itself means a failed attempt properly retries instead of being
-        // silently skipped forever.
+        // still have failed before actually downloading anything. Checking the
+        // index file itself means a failed attempt properly retries.
         val indexFile = File(cliDataDir, "package_index.json")
-        if (configFile.exists() && indexFile.exists()) {
+        val needsInit = !(configFile.exists() && indexFile.exists())
+
+        if (needsInit) {
+            onOutput("[SETUP] First real-compiler run — initializing arduino-cli config...\n")
+            val initResult = runRawProcess(listOf(binaryPath, "config", "init", "--dest-dir", cliDataDir.absolutePath, "--overwrite"), onOutput)
+            if (initResult != 0) {
+                onOutput("[WARNING] arduino-cli config init exited with code $initResult\n")
+            }
+            // "config init --overwrite" just reset the config file, wiping any
+            // previously-set network.proxy — force it to be written again.
+            proxyConfiguredForPort = -1
             applyProxyConfig(onOutput)
-            return
+        } else {
+            applyProxyConfig(onOutput)
         }
 
-        onOutput("[SETUP] First real-compiler run — initializing arduino-cli config...\n")
-        val initResult = runRawProcess(listOf(binaryPath, "config", "init", "--dest-dir", cliDataDir.absolutePath, "--overwrite"), onOutput)
-        if (initResult != 0) {
-            onOutput("[WARNING] arduino-cli config init exited with code $initResult\n")
-        }
-        // "config init --overwrite" just reset the config file, wiping any
-        // previously-set network.proxy — force it to be written again.
-        proxyConfiguredForPort = -1
-        applyProxyConfig(onOutput)
+        // Existing installs were bootstrapped before newer vendors were added,
+        // so top up any missing index URLs on every run (cheap: a text check).
+        val added = registerMissingBoardIndexUrls(configFile, onOutput)
 
-        // arduino:avr (Uno/Nano/Mega) is in Arduino's default index and needs
-        // nothing extra. ESP32, ESP8266, and the RP2040/Pico community core
-        // are third-party platforms — arduino-cli won't know they exist
-        // unless their package index URLs are registered first, or
-        // "core install esp32:esp32" etc. will fail with "platform not found".
-        val thirdPartyUrls = listOf(
-            "https://raw.githubusercontent.com/espressif/arduino-esp32/gh-pages/package_esp32_index.json",
-            "https://arduino.esp8266.com/stable/package_esp8266com_index.json",
-            "https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json"
-        )
-        onOutput("[SETUP] Registering ESP32 / ESP8266 / RP2040 (Pico) board sources...\n")
-        for (url in thirdPartyUrls) {
+        if (needsInit || added) {
+            onOutput("[SETUP] Downloading board indexes (needs internet the first time)...\n")
+            val updateResult = runRawProcess(listOf(binaryPath, "--config-file", configFile.absolutePath, "core", "update-index"), onOutput)
+            if (updateResult != 0) {
+                onOutput("[WARNING] core update-index failed — check your internet connection. You can retry by installing a board from Board Manager.\n")
+            }
+        }
+    }
+
+    /** Registers any index URL from [boardIndexUrls] not already in the config.
+     *  Returns true if at least one was newly added. */
+    private fun registerMissingBoardIndexUrls(configFile: File, onOutput: (String) -> Unit): Boolean {
+        val current = if (configFile.exists()) configFile.readText() else ""
+        val missing = boardIndexUrls.filter { !current.contains(it) }
+        if (missing.isEmpty()) return false
+
+        onOutput("[SETUP] Registering ${missing.size} board source(s)...\n")
+        var anyAdded = false
+        for (url in missing) {
             val addResult = runRawProcess(
                 listOf(binaryPath, "--config-file", configFile.absolutePath, "config", "add", "board_manager.additional_urls", url),
                 onOutput
             )
-            if (addResult != 0) {
-                onOutput("[WARNING] Could not register $url (exit $addResult) — that board family's 'Install' may fail until this is retried.\n")
+            if (addResult == 0) {
+                anyAdded = true
+            } else {
+                onOutput("[WARNING] Could not register $url (exit $addResult) — boards from that vendor may fail to install until this is retried.\n")
             }
         }
-
-        onOutput("[SETUP] Downloading the real Arduino + ESP32/ESP8266/RP2040 board indexes (needs internet the first time)...\n")
-        val updateResult = runRawProcess(listOf(binaryPath, "--config-file", configFile.absolutePath, "core", "update-index"), onOutput)
-        if (updateResult != 0) {
-            onOutput("[WARNING] core update-index failed — check your internet connection. You can retry by installing a board from Board Manager.\n")
-        }
+        return anyAdded
     }
 
     /** Bare process runner used for one-off setup commands, separate from

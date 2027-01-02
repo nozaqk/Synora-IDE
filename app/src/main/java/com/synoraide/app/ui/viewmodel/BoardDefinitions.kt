@@ -467,7 +467,7 @@ object BoardDefinitions {
         // === STM32 ===
         ArduinoBoard(
             name = "STM32 Blue Pill (STM32F103C8)",
-            fqbn = "stm32:stm32:bluepill_f103c8",
+            fqbn = "STMicroelectronics:stm32:bluepill_f103c8",
             category = "STM32",
             description = "Highly affordable, classic STM32 32-bit Cortex-M3 ARM development board.",
             version = "2.5.0",
@@ -475,7 +475,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "STM32 Black Pill (STM32F411CE)",
-            fqbn = "stm32:stm32:blackpill_f411ce",
+            fqbn = "STMicroelectronics:stm32:blackpill_f411ce",
             category = "STM32",
             description = "Powerful ARM Cortex-M4 running at 100 MHz, featuring 512KB flash and 128KB RAM.",
             version = "2.5.0",
@@ -483,7 +483,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "STM32 Black Pill (STM32F401CC)",
-            fqbn = "stm32:stm32:blackpill_f401cc",
+            fqbn = "STMicroelectronics:stm32:blackpill_f401cc",
             category = "STM32",
             description = "ARM Cortex-M4 running at 84 MHz with 256KB flash and 64KB RAM.",
             version = "2.5.0",
@@ -491,7 +491,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-F401RE",
-            fqbn = "stm32:stm32:nucleo_f401re",
+            fqbn = "STMicroelectronics:stm32:nucleo_f401re",
             category = "STM32",
             description = "STMicroelectronics Nucleo development board with Arduino headers and ST-Link debugger.",
             version = "2.5.0",
@@ -499,7 +499,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-F411RE",
-            fqbn = "stm32:stm32:nucleo_f411re",
+            fqbn = "STMicroelectronics:stm32:nucleo_f411re",
             category = "STM32",
             description = "Nucleo-64 board utilizing the STM32F411RE MCU for rapid prototype construction.",
             version = "2.5.0",
@@ -507,7 +507,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-F767ZI",
-            fqbn = "stm32:stm32:nucleo_f767zi",
+            fqbn = "STMicroelectronics:stm32:nucleo_f767zi",
             category = "STM32",
             description = "High performance Nucleo-144 board with Ethernet connection and plentiful PIN expansions.",
             version = "2.5.0",
@@ -515,7 +515,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-H743ZI",
-            fqbn = "stm32:stm32:nucleo_h743zi",
+            fqbn = "STMicroelectronics:stm32:nucleo_h743zi",
             category = "STM32",
             description = "Dual-core ARM Cortex Nucleo board running at 480 MHz, designed for industrial IoT setups.",
             version = "2.5.0",
@@ -523,7 +523,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-G071RB",
-            fqbn = "stm32:stm32:nucleo_g071rb",
+            fqbn = "STMicroelectronics:stm32:nucleo_g071rb",
             category = "STM32",
             description = "ST Nucleo-64 based on the energy-efficient STM32G071RB ARM Cortex-M0+ chip.",
             version = "2.5.0",
@@ -531,7 +531,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Nucleo-L476RG",
-            fqbn = "stm32:stm32:nucleo_l476rg",
+            fqbn = "STMicroelectronics:stm32:nucleo_l476rg",
             category = "STM32",
             description = "Ultra-low-power ARM Cortex-M4 Nucleo board ideal for long life battery sensors.",
             version = "2.5.0",
@@ -539,7 +539,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "STM32 Discovery F407",
-            fqbn = "stm32:stm32:discovery_f407",
+            fqbn = "STMicroelectronics:stm32:discovery_f407",
             category = "STM32",
             description = "Classic discovery board with accelerometer, microphone, audio DAC, and LEDs.",
             version = "2.5.0",
@@ -547,7 +547,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "STM32F103VET6 Board",
-            fqbn = "stm32:stm32:f103vet6",
+            fqbn = "STMicroelectronics:stm32:f103vet6",
             category = "STM32",
             description = "Generic STM32F103VET6 board with large PIN expansion and abundant hardware peripherals.",
             version = "2.5.0",
@@ -555,7 +555,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "STM32F103ZET6 Board",
-            fqbn = "stm32:stm32:f103zet6",
+            fqbn = "STMicroelectronics:stm32:f103zet6",
             category = "STM32",
             description = "High density STM32F103ZET6 core board containing external FSMC memory buses.",
             version = "2.5.0",
@@ -713,7 +713,7 @@ object BoardDefinitions {
         // === BBC MICRO:BIT ===
         ArduinoBoard(
             name = "BBC micro:bit v1",
-            fqbn = "sandid:nrf5:microbit",
+            fqbn = "sandeepmistry:nRF5:microbit",
             category = "BBC micro:bit",
             description = "nRF51822 based educational pocket-sized computer with 5x5 LED array and compass.",
             version = "2.2.0",
@@ -721,7 +721,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "BBC micro:bit v2",
-            fqbn = "sandid:nrf5:microbitv2",
+            fqbn = "sandeepmistry:nRF5:microbitv2",
             category = "BBC micro:bit",
             description = "nRF52833 based pocket computer with speaker, microphone, touch logo, and faster CPU.",
             version = "2.2.0",
@@ -729,7 +729,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Calliope mini",
-            fqbn = "sandid:nrf5:calliope",
+            fqbn = "sandeepmistry:nRF5:calliope",
             category = "BBC micro:bit",
             description = "nRF51822 educational board with a beautiful star-shaped design and integrated motor driver.",
             version = "2.2.0",
@@ -737,7 +737,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Calliope mini 2",
-            fqbn = "sandid:nrf5:calliope2",
+            fqbn = "sandeepmistry:nRF5:calliope2",
             category = "BBC micro:bit",
             description = "Upgraded Calliope board utilizing nRF52833 for increased memory and computing capability.",
             version = "2.2.0",
@@ -747,7 +747,7 @@ object BoardDefinitions {
         // === SEEED STUDIO ===
         ArduinoBoard(
             name = "Seeed XIAO SAMD21",
-            fqbn = "seeed:samd:xiao",
+            fqbn = "Seeeduino:samd:xiao",
             category = "Seeed Studio",
             description = "Ultra-small Cortex-M0+ board, widely used in miniature wearable devices.",
             version = "1.8.3",
@@ -755,7 +755,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeed XIAO nRF52840",
-            fqbn = "seeed:nrf52:xiao_nrf52840",
+            fqbn = "Seeeduino:nrf52:xiao_nrf52840",
             category = "Seeed Studio",
             description = "Bluetooth 5.0 ARM Cortex-M4 tiny module featuring low power sleep state.",
             version = "1.1.0",
@@ -763,7 +763,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeed XIAO nRF52840 Sense",
-            fqbn = "seeed:nrf52:xiao_nrf52840_sense",
+            fqbn = "Seeeduino:nrf52:xiao_nrf52840_sense",
             category = "Seeed Studio",
             description = "XIAO nRF52840 board with built-in 6-axis IMU and high fidelity PDM microphone.",
             version = "1.1.0",
@@ -771,7 +771,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeed XIAO ESP32C3",
-            fqbn = "seeed:esp32:xiao_esp32c3",
+            fqbn = "Seeeduino:esp32:xiao_esp32c3",
             category = "Seeed Studio",
             description = "RISC-V single-core ESP32-C3 in ultra-compact thumb-sized footprint with battery charger.",
             version = "2.0.11",
@@ -779,7 +779,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeed XIAO ESP32S3",
-            fqbn = "seeed:esp32:xiao_esp32s3",
+            fqbn = "Seeeduino:esp32:xiao_esp32s3",
             category = "Seeed Studio",
             description = "Powerful ESP32-S3 dual-core thumb-sized board, supporting Wi-Fi & BLE.",
             version = "2.0.11",
@@ -787,7 +787,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeeduino v4.2",
-            fqbn = "seeed:avr:seeeduinov4",
+            fqbn = "Seeeduino:avr:seeeduinov4",
             category = "Seeed Studio",
             description = "ATmega328P based board with Grove connectors and dual 3.3V/5V operating voltage switch.",
             version = "1.8.3",
@@ -795,7 +795,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeeduino Mega",
-            fqbn = "seeed:avr:seeeduinomega",
+            fqbn = "Seeeduino:avr:seeeduinomega",
             category = "Seeed Studio",
             description = "Compatible clone of Arduino Mega 2560 featuring Grove port additions.",
             version = "1.8.3",
@@ -803,7 +803,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeeduino Lotus",
-            fqbn = "seeed:avr:seeeduinolotus",
+            fqbn = "Seeeduino:avr:seeeduinolotus",
             category = "Seeed Studio",
             description = "Arduino Uno compatible board with 12 Grove connectors integrated on-board.",
             version = "1.8.3",
@@ -811,7 +811,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeeduino Nano",
-            fqbn = "seeed:avr:seeeduinonano",
+            fqbn = "Seeeduino:avr:seeeduinonano",
             category = "Seeed Studio",
             description = "Small, robust form-factor board utilizing Type-C USB and Grove connectors.",
             version = "1.8.3",
@@ -819,7 +819,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "Seeed Wio Terminal",
-            fqbn = "seeed:samd:wio_terminal",
+            fqbn = "Seeeduino:samd:wio_terminal",
             category = "Seeed Studio",
             description = "All-in-one SAMD21 system with 2.4\" LCD screen, WiFi/BLE, IMU, buzzer, and microphone.",
             version = "1.8.3",
@@ -853,7 +853,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "SparkFun RedBoard",
-            fqbn = "sparkfun:avr:redboard",
+            fqbn = "SparkFun:avr:redboard",
             category = "Other Boards",
             description = "SparkFun's optimized ATmega328P board with durable barrel jack and miniUSB.",
             version = "1.8.6",
@@ -861,7 +861,7 @@ object BoardDefinitions {
         ),
         ArduinoBoard(
             name = "SparkFun Artemis",
-            fqbn = "sparkfun:apollo3:artemis",
+            fqbn = "SparkFun:apollo3:artemis",
             category = "Other Boards",
             description = "Ultra-low power Cortex-M4 running at 48MHz with BLE, designed for edge computing.",
             version = "2.2.1",
