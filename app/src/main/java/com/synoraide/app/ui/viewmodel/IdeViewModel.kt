@@ -280,7 +280,7 @@ class IdeViewModel(
                 lowercaseUrl.contains("esp32") -> listOf(
                     ArduinoBoard(
                         name = "ESP32-S3 Cam Pro (via URL)",
-                        fqbn = "esp32:esp32:esp32s3_cam_pro",
+                        fqbn = "esp32:esp32:esp32s3",
                         category = "ESP32 / Espressif",
                         description = "High-performance ESP32-S3 camera module with 8MB PSRAM and 16MB Flash, loaded via external board manager URL.",
                         version = "2.0.14",
@@ -288,7 +288,7 @@ class IdeViewModel(
                     ),
                     ArduinoBoard(
                         name = "ESP32-C6 Thread DevKit (via URL)",
-                        fqbn = "esp32:esp32:esp32c6_thread",
+                        fqbn = "esp32:esp32:esp32c6",
                         category = "ESP32 / Espressif",
                         description = "Next-gen ESP32-C6 with Wi-Fi 6, Zigbee 3.0, and Thread support, loaded via external board manager URL.",
                         version = "1.0.0",
@@ -298,7 +298,7 @@ class IdeViewModel(
                 lowercaseUrl.contains("esp8266") -> listOf(
                     ArduinoBoard(
                         name = "Wemos D1 Mini Pro V2 (via URL)",
-                        fqbn = "esp8266:esp8266:d1_mini_pro_v2",
+                        fqbn = "esp8266:esp8266:d1_mini_pro",
                         category = "ESP8266",
                         description = "Upgraded D1 Mini ESP8266 with 16MB flash, USB-C and integrated ceramic antenna, loaded via URL.",
                         version = "3.1.2",
@@ -308,7 +308,7 @@ class IdeViewModel(
                 lowercaseUrl.contains("adafruit") -> listOf(
                     ArduinoBoard(
                         name = "Adafruit Feather ESP32-S3 (via URL)",
-                        fqbn = "adafruit:samd:feather_esp32s3_url",
+                        fqbn = "esp32:esp32:adafruit_feather_esp32s3",
                         category = "Other Boards",
                         description = "Adafruit ESP32-S3 board with STEMMA QT and LiPo charging support, loaded via custom URL.",
                         version = "1.7.13",
@@ -318,7 +318,7 @@ class IdeViewModel(
                 lowercaseUrl.contains("sparkfun") -> listOf(
                     ArduinoBoard(
                         name = "SparkFun MicroMod Artemis (via URL)",
-                        fqbn = "SparkFun:apollo3:micromod_artemis_url",
+                        fqbn = "SparkFun:apollo3:sfe_artemis_mm_pb",
                         category = "Other Boards",
                         description = "Artemis processor on a modular MicroMod carrier board, loaded via custom URL.",
                         version = "2.2.1",
@@ -1224,13 +1224,14 @@ class IdeViewModel(
                 }
             }
             lowerFqbn.contains("esp32") -> {
-                if (connectedVid != 0x10C4 && connectedVid != 0x1A86 && connectedVid != 0x0403) {
+                // 0x303A = Espressif native USB (ESP32-C3/S3/C6 and XIAO ESP32 boards)
+                if (connectedVid != 0x10C4 && connectedVid != 0x1A86 && connectedVid != 0x0403 && connectedVid != 0x303A) {
                     onWarning("Selected board is ESP32, but connected USB device (VID: 0x${Integer.toHexString(connectedVid).uppercase()}, PID: 0x${Integer.toHexString(connectedPid).uppercase()}) might be different.")
                     return false
                 }
             }
             lowerFqbn.contains("esp8266") -> {
-                if (connectedVid != 0x1A86 && connectedVid != 0x10C4 && connectedVid != 0x0403) {
+                if (connectedVid != 0x1A86 && connectedVid != 0x10C4 && connectedVid != 0x0403 && connectedVid != 0x303A) {
                     onWarning("Selected board is ESP8266, but connected USB device (VID: 0x${Integer.toHexString(connectedVid).uppercase()}, PID: 0x${Integer.toHexString(connectedPid).uppercase()}) might be different.")
                     return false
                 }

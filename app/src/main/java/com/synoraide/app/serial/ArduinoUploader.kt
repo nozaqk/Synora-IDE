@@ -82,18 +82,42 @@ class ArduinoUploader(
         var success = false
         try {
             // 4. Select uploader parameters based on board FQBN
+            // Route by the FQBN's vendor and architecture, not by substring.
+            // Substring checks sent boards such as arduino:mbed_nano:nano33ble
+            // ("nano") and arduino:renesas_uno:unor4wifi ("uno") down the AVR
+            // STK500 path, which cannot flash them.
             val lowerFqbn = fqbn.lowercase()
+            val fqbnParts = lowerFqbn.split(":")
+            val vendor = fqbnParts.getOrElse(0) { "" }
+            val arch = fqbnParts.getOrElse(1) { "" }
             when {
-                lowerFqbn.contains("esp32") -> {
+                arch == "esp32" -> {
                     success = uploadESP(port, sketchFolderPath, sketchCode, true, listener)
                 }
-                lowerFqbn.contains("esp8266") -> {
+                arch == "esp8266" -> {
                     success = uploadESP(port, sketchFolderPath, sketchCode, false, listener)
                 }
-                lowerFqbn.contains("mega") -> {
+                vendor == "teensy" -> {
+                    success = uploadTeensy(port, sketchFolderPath, sketchCode, listener)
+                }
+                arch == "rp2040" -> {
+                    success = uploadRP2040(port, sketchFolderPath, sketchCode, listener)
+                }
+                arch == "stm32" -> {
+                    success = uploadSTM32(port, sketchFolderPath, sketchCode, listener)
+                }
+                arch == "samd" || arch == "sam" -> {
+                    success = uploadSAMD(port, sketchFolderPath, sketchCode, listener)
+                }
+                arch == "avr" && vendor == "digistump" -> {
+                    val err = "Digispark uploads use micronucleus over USB, which this app does not support yet."
+                    listener.onError(err)
+                    listener.onLog("[ERROR] $err")
+                }
+                arch == "avr" && lowerFqbn.contains("mega") -> {
                     success = uploadAVR(port, sketchFolderPath, sketchCode, true, listener) // Mega 2560 (STK500v2/v1)
                 }
-                lowerFqbn.contains("leonardo") || lowerFqbn.contains("micro") || lowerFqbn.contains("32u4") -> {
+                arch == "avr" && (lowerFqbn.contains("leonardo") || lowerFqbn.contains("micro") || lowerFqbn.contains("32u4")) -> {
                     listener.onLog("[UPLOADER] Target matches ATmega32U4. Triggering 1200bps bootloader touch reset...")
                     try {
                         port.setParameters(1200, UsbSerialPort.DATABITS_8, UsbSerialPort.STOPBITS_1, UsbSerialPort.PARITY_NONE)
@@ -102,6 +126,22 @@ class ArduinoUploader(
                         trySetDtrRts(port, dtr = true, rts = null, listener)
                         delay(800) // bootloader settles
                     } catch (e: Exception) {
+                        listener.onLog("[WARNING] 1200bps touch reset skipped or failed: ${e.localizedMessage}")
+                    }
+                    success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener)
+                }
+                arch == "avr" || arch == "megaavr" -> {
+                    success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener) // Uno/Nano/Pro/Pro Mini (STK500v1)
+                }
+                else -> {
+                    // No flashing protocol exists in this app for this core yet.
+                    // Fail clearly rather than sending bytes the board cannot accept.
+                    val err = "Flashing $fqbn is not supported on Android yet. The sketch compiles, but this board's upload protocol is not implemented."
+                    listener.onError(err)
+                    listener.onLog("[ERROR] $err")
+                }
+            }
+        } catch (e: Exception) {
                         listener.onLog("[WARNING] 1200bps touch reset skipped or failed: ${e.localizedMessage}")
                     }
                     success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener)
