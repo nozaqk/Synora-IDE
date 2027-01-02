@@ -32,8 +32,39 @@ object HardlinkSafeExtractor {
             return Result(false, "Archive not found: ${archiveFile.absolutePath}")
         }
         if (destDir.exists()) destDir.deleteRecursively()
-        destDir.mkdirs()
+        destDir.parentFile?.mkdirs()
 
+        // Extract into a staging folder first. arduino-cli removes the archive's
+        // single top-level folder (e.g. "avr/") when it installs a tool, so the
+        // files must land directly in destDir — without this, bin/avr-g++ ends up
+        // one level too deep and the compile fails with "no such file or directory".
+        val staging = File(destDir.parentFile, ".${destDir.name}.staging")
+        if (staging.exists()) staging.deleteRecursively()
+        staging.mkdirs()
+
+        return try {
+            val extracted = extractArchiveInto(archiveFile, staging)
+            if (!extracted.success) return extracted
+
+            val children = staging.listFiles()?.toList() ?: emptyList()
+            val root = if (children.size == 1 && children[0].isDirectory) children[0] else staging
+
+            destDir.mkdirs()
+            root.listFiles()?.forEach { child ->
+                val target = File(destDir, child.name)
+                if (!child.renameTo(target)) {
+                    child.copyRecursively(target, overwrite = true)
+                }
+            }
+            Result(true, "Extracted ${archiveFile.name} to ${destDir.absolutePath}")
+        } catch (e: Exception) {
+            Result(false, "Extraction failed: ${e.localizedMessage}")
+        } finally {
+            staging.deleteRecursively()
+        }
+    }
+
+    private fun extractArchiveInto(archiveFile: File, destDir: File): Result {
         return try {
             val fileIn = BufferedInputStream(FileInputStream(archiveFile))
             val decompressed = when {
@@ -124,7 +155,7 @@ object HardlinkSafeExtractor {
                     return Result(false, "Extracted ${archiveFile.name}, but couldn't resolve ${pendingLinks.size} link(s): $names")
                 }
             }
-            Result(true, "Extracted ${archiveFile.name} to ${destDir.absolutePath}")
+            Result(true, "Extracted ${archiveFile.name}")
         } catch (e: Exception) {
             Result(false, "Extraction failed: ${e.localizedMessage}")
         }

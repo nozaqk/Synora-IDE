@@ -376,7 +376,7 @@ class ArduinoCliRunner(private val context: Context) {
         // copies) directly into the location an installed tool belongs, then
         // retry — arduino-cli should see it as already present.
         val triedTools = mutableSetOf<String>()
-        var attemptsLeft = 6
+        var attemptsLeft = 12  // one retry per failing tool; ESP32-style packages have several
         while (attemptsLeft-- > 0) {
             val (watcherThread, watcherRunning) = startArchiveWatcher()
             try {
