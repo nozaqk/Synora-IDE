@@ -142,32 +142,6 @@ class ArduinoUploader(
                 }
             }
         } catch (e: Exception) {
-                        listener.onLog("[WARNING] 1200bps touch reset skipped or failed: ${e.localizedMessage}")
-                    }
-                    success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener)
-                }
-                lowerFqbn.contains("samd") || lowerFqbn.contains("sam") -> {
-                    success = uploadSAMD(port, sketchFolderPath, sketchCode, listener)
-                }
-                lowerFqbn.contains("rp2040") || lowerFqbn.contains("pico") -> {
-                    success = uploadRP2040(port, sketchFolderPath, sketchCode, listener)
-                }
-                lowerFqbn.contains("stm32") -> {
-                    success = uploadSTM32(port, sketchFolderPath, sketchCode, listener)
-                }
-                lowerFqbn.contains("teensy") -> {
-                    success = uploadTeensy(port, sketchFolderPath, sketchCode, listener)
-                }
-                lowerFqbn.contains("uno") || lowerFqbn.contains("nano") || lowerFqbn.contains("avr") || lowerFqbn.contains("promini") || lowerFqbn.contains("pro") -> {
-                    success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener) // Uno/Nano/Pro Mini (STK500v1)
-                }
-                else -> {
-                    // Try general AVR as a fallback
-                    listener.onLog("[WARNING] Unknown board type. Attempting generic AVR/STK500v1 upload...")
-                    success = uploadAVR(port, sketchFolderPath, sketchCode, false, listener)
-                }
-            }
-        } catch (e: Exception) {
             val err = "Upload encountered exception: ${e.localizedMessage}"
             listener.onError(err)
             listener.onLog("[ERROR] $err")
